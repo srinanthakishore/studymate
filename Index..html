@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --bg2: #eaf1fb;
+      --card: #ffffff;
+      --text: #162033;
+      --muted: #65728a;
+      --border: #dce5f2;
+      --accent: #4f6ef7;
+      --accent2: #8b5cf6;
+      --accent-soft: #edf1ff;
+      --ok: #0f9d72;
+      --ok-soft: #e6f8f1;
+      --danger: #d64545;
+      --danger-soft: #fdecec;
+      --warning: #a66b00;
+      --warning-soft: #fff6df;
+      --shadow: 0 12px 34px rgba(31, 52, 95, 0.09);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"]
+     {
+      --bg: #0d1320;
+      --bg2: #121b2c;
+      --card: #151f31;
+      --text: #e8eefb;
+      --muted: #9aa8c0;
+      --border: #26334a;
+      --accent: #7d93ff;
+      --accent2: #b197ff;
+      --accent-soft: #1b2740;
+      --ok: #4ad3a4;
+      --ok-soft: #132b26;
+      --danger: #ff8a8a;
+      --danger-soft: #311b1f;
+      --warning: #f4c15d;
+      --warning-soft: #2d2615;
+      --shadow: 0 14px 38px rgba(0, 0, 0, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(1100px 480px at 8% -10%, rgba(79, 110, 247, 0.17), transparent 60%),
+        radial-gradient(900px 480px at 100% 0%, rgba(139, 92, 246, 0.12), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--accent); }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 22px 18px 42px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .logo {
+      width: 48px; height: 48px; border-radius: 15px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white; flex: 0 0 auto;
+      box-shadow: 0 10px 24px rgba(79, 110, 247, 0.32);
+    }
+    .logo svg { width: 27px; height: 27px; }
+    .brand h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.8rem; }
+    .top-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; justify-content: flex-end; }
+    .pill {
+      font-size: 0.74rem; font-weight: 700; letter-spacing: 0.02em;
+      padding: 7px 11px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+      white-space: nowrap;
+    }
+    .pill.warn { background: var(--warning-soft); color: var(--warning); border-color: color-mix(in srgb, var(--warning) 25%, transparent); }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      display: grid; place-items: center; font-size: 1.05rem;
+      transition: transform .15s ease, border-color .15s ease;
+    }
+    .icon-btn:hover { transform: translateY(-1px); border-color: var(--accent); }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 7px; overflow-x: auto; padding: 7px;
+      background: color-mix(in srgb, var(--card) 80%, transparent);
+      border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      scrollbar-width: none;
+      position: sticky; top: 8px; z-index: 20;
+      backdrop-filter: blur(14px);
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 10px 16px; border-radius: 11px; font-weight: 650; font-size: 0.9rem;
+      white-space: nowrap; transition: background .15s ease, color .15s ease;
+    }
+    .tab:hover { color: var(--text); background: color-mix(in srgb, var(--accent-soft) 70%, transparent); }
+    .tab.active { color: white; background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 6px 16px rgba(79, 110, 247, 0.25); }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: rise .22s ease both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+    /* Setup banner */
+    .setup-banner {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--warning-soft); color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 28%, transparent);
+      border-radius: var(--radius-sm); padding: 13px 15px;
+      margin-bottom: 16px; font-size: 0.88rem;
+    }
+    .setup-banner strong { display: block; margin-bottom: 2px; }
+    .setup-banner code { font-family: var(--mono); font-size: 0.82em; }
+    .hidden { display: none !important; }
+
+    /* Cards and layout */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .card h2 { margin: 0 0 5px; font-size: 1.08rem; letter-spacing: -0.01em; }
+    .card .sub { margin: 0 0 16px; color: var(--muted); font-size: 0.87rem; }
+    .grid.two { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr); gap: 16px; align-items: start; }
+    @media (max-width: 880px) { .grid.two { grid-template-columns: 1fr; } }
+
+    /* Chat */
+    .chat-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 560px; }
+    .chat-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 17px 18px 14px; border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 60%, transparent), transparent);
+    }
+    .chat-head h2 { margin: 0 0 2px; font-size: 1.02rem; }
+    .chat-head p { margin: 0; color: var(--muted); font-size: 0.8rem; }
+    .messages {
+      flex: 1; overflow-y: auto; padding: 18px;
+      display: flex; flex-direction: column; gap: 13px;
+      min-height: 360px; max-height: 58vh;
+      scroll-behavior: smooth;
+    }
+    .msg { display: flex; gap: 9px; align-items: flex-end; }
+    .msg.user { justify-content: flex-end; }
+    .msg .avatar {
+      width: 27px; height: 27px; border-radius: 9px; flex: 0 0 auto;
+      display: grid; place-items: center; font-size: 0.8rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white;
+    }
+    .msg.user .avatar { display: none; }
+    .bubble {
+      max-width: min(86%, 760px); padding: 11px 14px; border-radius: 15px;
+      font-size: 0.91rem; overflow-wrap: anywhere;
+    }
+    .msg.assistant .bubble {
+      background: var(--card); border: 1px solid var(--border);
+      border-bottom-left-radius: 5px; color: var(--text);
+    }
+    .msg.user .bubble {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white; border-bottom-right-radius: 5px;
+      white-space: pre-wrap;
+    }
+    .bubble p { margin: 0 0 8px; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble h3, .bubble h4 { margin: 12px 0 5px; font-size: 0.98rem; }
+    .bubble h3:first-child, .bubble h4:first-child { margin-top: 0; }
+    .bubble ul { margin: 5px 0 8px; padding-left: 18px; }
+    .bubble .md-li { margin: 3px 0; }
+    .bubble pre {
+      background: #0f172a; color: #e8eefb; border-radius: 10px;
+      padding: 11px 12px; overflow-x: auto; margin: 8px 0;
+      font-family: var(--mono); font-size: 0.8rem; line-height: 1.55;
+    }
+    html[data-theme="dark"] .bubble pre { background: #090e17; border: 1px solid #22304a; }
+    .bubble code {
+      font-family: var(--mono); font-size: 0.84em;
+      background: color-mix(in srgb, var(--accent-soft) 75%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
+      border-radius: 5px; padding: 1px 4px;
+    }
+    .bubble pre code { background: transparent; border: 0; padding: 0; }
+    .sources {
+      margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border);
+      font-size: 0.8rem;
+    }
+    .sources-title { font-weight: 750; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: .05em; font-size: .68rem; }
+    .sources a { display: block; margin: 4px 0; text-decoration: none; overflow-wrap: anywhere; }
+    .sources a:hover { text-decoration: underline; }
+    .typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
+    .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: blink 1s infinite ease-in-out; }
+    .typing i:nth-child(2) { animation-delay: .15s; }
+    .typing i:nth-child(3) { animation-delay: .3s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+
+    .welcome { text-align: center; padding: 28px 14px 12px; color: var(--muted); }
+    .welcome .welcome-icon { font-size: 2.1rem; margin-bottom: 8px; }
+    .welcome h3 { margin: 0 0 6px; color: var(--text); font-size: 1.05rem; }
+    .welcome p { margin: 0 auto 16px; max-width: 460px; font-size: 0.88rem; }
+    .suggestions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+    .suggest {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      border-radius: 999px; padding: 7px 11px; font-size: 0.78rem;
+    }
+    .suggest:hover { border-color: var(--accent); color: var(--accent); }
+
+    .composer {
+      display: flex; align-items: flex-end; gap: 9px;
+      padding: 12px 14px; border-top: 1px solid var(--border);
+      background: color-mix(in srgb, var(--card) 90%, var(--bg));
+    }
+    .composer textarea {
+      flex: 1; resize: none; min-height: 44px; max-height: 150px;
+      padding: 11px 13px; border-radius: 13px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      outline: none; line-height: 1.45;
+    }
+    .composer textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+    .send-btn {
+      width: 44px; height: 44px; border: 0; border-radius: 13px; flex: 0 0 auto;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white; font-size: 1.05rem; display: grid; place-items: center;
+      box-shadow: 0 7px 16px rgba(79, 110, 247, 0.28);
+    }
+    .send-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+    .hint { margin: 0; padding: 0 16px 11px; color: var(--muted); font-size: 0.72rem; }
+
+    /* Forms */
+    label.field { display: block; margin-bottom: 12px; font-size: 0.8rem; font-weight: 650; color: var(--muted); }
+    label.field span { display: block; margin-bottom: 5px; }
+    .input, select, textarea.input {
+      width: 100%; border: 1px solid var(--border); border-radius: 11px;
+      background: var(--card); color: var(--text); padding: 10px 12px;
+      outline: none; transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .input:focus, select:focus, textarea.input:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+    }
+    textarea.input { resize: vertical; min-height: 90px; line-height: 1.5; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    @media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+    .btn {
+      border: 0; border-radius: 11px; padding: 11px 16px; font-weight: 750; font-size: 0.88rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white;
+      box-shadow: 0 7px 16px rgba(79, 110, 247, 0.22);
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: transform .15s ease, opacity .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn.secondary { background: var(--accent-soft); color: var(--accent); box-shadow: none; border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
+    .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); box-shadow: none; }
+    .btn.small { padding: 7px 11px; font-size: 0.78rem; border-radius: 9px; }
+    .btn.block { width: 100%; }
+
+    .check {
+      display: flex; gap: 8px; align-items: center; margin: 2px 0 14px;
+      color: var(--muted); font-size: 0.82rem;
+    }
+    .check input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+    /* PDF */
+    .dropzone {
+      display: block; border: 1.5px dashed color-mix(in srgb, var(--accent) 38%, var(--border));
+      border-radius: 14px; padding: 24px 18px; text-align: center;
+      background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+      cursor: pointer; transition: border-color .15s ease, background .15s ease;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .dropzone .dz-icon { font-size: 1.7rem; margin-bottom: 7px; }
+    .dropzone strong { display: block; font-size: 0.9rem; }
+    .dropzone small { color: var(--muted); font-size: 0.78rem; }
+    .status {
+      margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+      background: var(--ok-soft); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 22%, transparent);
+      font-size: 0.8rem; overflow-wrap: anywhere;
+    }
+    .status.error { background: var(--danger-soft); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 22%, transparent); }
+    .pdf-meta { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-top: 12px; }
+
+    /* Results */
+    .result { margin-top: 16px; }
+    .result-card {
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; background: color-mix(in srgb, var(--card) 94%, var(--bg));
+      font-size: 0.91rem; overflow-wrap: anywhere;
+    }
+    .result-card h3 { margin: 0 0 8px; font-size: 1rem; }
+    .result-card p:first-child { margin-top: 0; }
+    .empty-state { color: var(--muted); font-size: 0.86rem; text-align: center; padding: 30px 12px; }
+
+    /* Quiz */
+    .quiz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 13px; }
+    .quiz-head h3 { margin: 0; font-size: 1rem; }
+    .quiz-head .badge { font-size: 0.72rem; background: var(--accent-soft); color: var(--accent); padding: 5px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+    .question { border-top: 1px solid var(--border); padding: 15px 0 3px; }
+    .question:first-of-type { border-top: 0; padding-top: 2px; }
+    .question h4 { margin: 0 0 9px; font-size: 0.91rem; line-height: 1.45; }
+    .quiz-option {
+      display: flex; gap: 9px; align-items: flex-start;
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; margin: 6px 0; cursor: pointer;
+      font-size: 0.86rem; transition: border-color .12s ease, background .12s ease;
+    }
+    .quiz-option:hover { border-color: var(--accent); }
+    .quiz-option input { margin-top: 3px; accent-color: var(--accent); }
+    .quiz-option.correct { background: var(--ok-soft); border-color: var(--ok); }
+    .quiz-option.wrong { background: var(--danger-soft); border-color: var(--danger); }
+    .explanation { margin: 8px 0 2px; padding: 9px 11px; background: var(--accent-soft); border-radius: 9px; color: var(--muted); font-size: 0.8rem; }
+    .score { margin: 13px 0 0; padding: 12px; border-radius: 11px; background: var(--accent-soft); font-weight: 700; text-align: center; }
+    .score.good { background: var(--ok-soft); color: var(--ok); }
+    .score.bad { background: var(--danger-soft); color: var(--danger); }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 18px);
+      background: #172033; color: #fff; padding: 11px 16px; border-radius: 11px;
+      font-size: 0.84rem; box-shadow: 0 12px 30px rgba(0,0,0,.25);
+      opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+      z-index: 100; max-width: min(90vw, 520px); text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: #8f2424; }
+
+    .spinner {
+      width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.35);
+      border-top-color: currentColor; border-radius: 50%;
+      display: inline-block; animation: spin .7s linear infinite; vertical-align: -2px;
+    }
+    .btn.secondary .spinner, .btn.ghost .spinner { border-color: color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .footer-note { text-align: center; color: var(--muted); font-size: 0.72rem; margin-top: 24px; }
+    @media (max-width: 560px) {
+      .app { padding: 14px 11px 34px; }
+      .brand h1 { font-size: 1.1rem; }
+      .brand p { display: none; }
+      .logo { width: 42px; height: 42px; border-radius: 13px; }
+      .card { padding: 16px; }
+      .messages { padding: 14px; }
+      .bubble { max-width: 92%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/>
+            <path d="M4 5.5v16"/>
+            <path d="M8 7h8M8 10.5h6"/>
+          </svg>
+        </div>
+        <div>
+          <h1>AI Study Mate</h1>
+          <p id="modelLabel">Your AI teacher, research helper &amp; PDF assistant</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="setupPill" class="pill">Checking setup…</span>
+        <button id="themeBtn" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle theme">🌙</button>
+      </div>
+    </header>
+
+    <div id="setupBanner" class="setup-banner hidden">
+      <div>⚙️</div>
+      <div>
+        <strong>Finish the setup</strong>
+        Add <code>GEMINI_API_KEY</code> in <b>Apps Script → Project Settings → Script Properties</b>, then reload this page.
+        <span id="setupExtra"></span>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <button class="tab active" data-tab="tutor" type="button">🧠 AI Tutor</button>
+      <button class="tab" data-tab="research" type="button">🌐 Web Research</button>
+      <button class="tab" data-tab="pdf" type="button">📄 PDF Assistant</button>
+      <button class="tab" data-tab="quiz" type="button">❓ Quiz Generator</button>
+      <button class="tab" data-tab="notes" type="button">📝 Notes</button>
+    </nav>
+
+    <main>
+      <!-- Tutor -->
+      <section class="panel active" id="panel-tutor">
+        <div class="chat-card card">
+          <div class="chat-head">
+            <div>
+              <h2>AI Study Tutor</h2>
+              <p>Ask anything — concepts, homework, code, exam prep.</p>
+            </div>
+            <button id="clearTutor" class="btn ghost small" type="button">Clear</button>
+          </div>
+          <div class="messages" id="tutorMessages">
+            <div class="welcome">
+              <div class="welcome-icon">🎓</div>
+              <h3>What are we learning today?</h3>
+              <p>I can explain topics step by step, solve problems, review code, and build practice questions.</p>
+              <div class="suggestions">
+                <button class="suggest" data-prompt="Explain the difference between correlation and causation with an example." type="button">Correlation vs causation</button>
+                <button class="suggest" data-prompt="Solve ∫ x·e^x dx step by step." type="button">Integration by parts</button>
+                <button class="suggest" data-prompt="Explain pointers in C with a small code example." type="button">C pointers</button>
+                <button class="suggest" data-prompt="Give me a 5-question quiz on photosynthesis." type="button">Photosynthesis quiz</button>
+              </div>
+            </div>
+          </div>
+          <form id="tutorForm" class="composer">
+            <textarea id="tutorInput" rows="1" placeholder="Ask a question…" aria-label="Ask the AI tutor"></textarea>
+            <button class="send-btn" type="submit" title="Send" aria-label="Send">➤</button>
+          </form>
+          <p class="hint">Enter to send · Shift + Enter for a new line</p>
+        </div>
+      </section>
+
+      <!-- Research -->
+      <section class="panel" id="panel-research">
+        <div class="card">
+          <h2>Web Research</h2>
+          <p class="sub">Search for information, get a summary, and see the source links.</p>
+          <form id="researchForm">
+            <label class="field"><span>Research question</span>
+              <textarea id="researchQuery" class="input" placeholder="e.g. What are the latest advances in solid-state batteries?" required></textarea>
+            </label>
+            <button id="researchBtn" class="btn" type="submit">🔎 Research</button>
+          </form>
+          <div id="researchResult" class="result">
+            <div class="empty-state">Your research summary and sources will appear here.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PDF -->
+      <section class="panel" id="panel-pdf">
+        <div class="grid two">
+          <div class="card">
+            <h2>PDF Assistant</h2>
+            <p class="sub">Upload a PDF, then ask questions or generate notes from it.</p>
+            <label class="dropzone" id="pdfDrop">
+              <input id="pdfFile" type="file" accept="application/pdf,.pdf" hidden>
+              <div class="dz-icon">📄</div>
+              <strong>Choose a PDF or drop it here</strong>
+              <small>Text-based or scanned PDF · up to <span id="pdfLimit">15</span> MB</small>
+            </label>
+            <div id="pdfStatus" class="status hidden"></div>
+            <div class="pdf-meta">
+              <button id="clearPdfBtn" class="btn ghost small hidden" type="button">Remove PDF</button>
+            </div>
+          </div>
+
+          <div class="chat-card card">
+            <div class="chat-head">
+              <div>
+                <h2>Chat with your PDF</h2>
+                <p id="pdfChatSub">Upload a PDF to start.</p>
+              </div>
+            </div>
+            <div class="messages" id="pdfMessages">
+              <div class="empty-state" style="margin:auto;">📄<br><br>Upload a PDF and ask about its contents.</div>
+            </div>
+            <form id="pdfForm" class="composer">
+              <textarea id="pdfInput" rows="1" placeholder="Ask about the PDF…" aria-label="Ask about the PDF" disabled></textarea>
+              <button id="pdfSend" class="send-btn" type="submit" title="Send" aria-label="Send" disabled>➤</button>
+            </form>
+            <p class="hint">Answers are grounded in the uploaded document.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quiz -->
+      <section class="panel" id="panel-quiz">
+        <div class="grid two">
+          <div class="card">
+            <h2>AI Quiz Generator</h2>
+            <p class="sub">Create MCQs with answers and explanations.</p>
+            <form id="quizForm">
+              <label class="field"><span>Topic</span>
+                <input id="quizTopic" class="input" placeholder="e.g. Newton's laws, DBMS normalization" />
+              </label>
+              <div class="row">
+                <label class="field"><span>Questions</span>
+                  <select id="quizCount" class="input">
+                    <option>5</option>
+                    <option>10</option>
+                    <option>15</option>
+                    <option>20</option>
+                  </select>
+                </label>
+                <label class="field"><span>Difficulty</span>
+                  <select id="quizDifficulty" class="input">
+                    <option value="mixed">Mixed</option>
+                    <option value="easy">Easy</option>
+                    <option value="medium">Medium</option>
+                    <option value="hard">Hard</option>
+                  </select>
+                </label>
+              </div>
+              <label class="check"><input id="quizUsePdf" type="checkbox" disabled> Use the uploaded PDF as the source</label>
+              <button id="quizBtn" class="btn block" type="submit">✨ Generate quiz</button>
+            </form>
+          </div>
+          <div class="card">
+            <div id="quizResult">
+              <div class="empty-state">Generate a quiz to practice here.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Notes -->
+      <section class="panel" id="panel-notes">
+        <div class="grid two">
+          <div class="card">
+            <h2>Notes Generator</h2>
+            <p class="sub">Turn a topic or source text into exam-ready notes.</p>
+            <form id="notesForm">
+              <label class="field"><span>Topic</span>
+                <input id="notesTopic" class="input" placeholder="e.g. Photosynthesis" />
+              </label>
+              <label class="field"><span>Paste source text (optional)</span>
+                <textarea id="notesText" class="input" placeholder="Paste a chapter, article, or your rough notes…"></textarea>
+              </label>
+              <label class="check"><input id="notesUsePdf" type="checkbox" disabled> Use the uploaded PDF as the source</label>
+              <button id="notesBtn" class="btn block" type="submit">📝 Generate notes</button>
+            </form>
+          </div>
+          <div class="card">
+            <div id="notesResult">
+              <div class="empty-state">Your study notes will appear here.</div>
+            </div>
+          </div>
+        </div>
